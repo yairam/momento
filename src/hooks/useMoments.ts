@@ -4,9 +4,11 @@ import type { Moment, WeeklySummary } from '../types';
 export function useMoments() {
     const [moments, setMoments] = useState<Moment[]>([]);
     const [summary, setSummary] = useState<WeeklySummary | null>(null);
+    const [summaries, setSummaries] = useState<WeeklySummary[]>([]);
 
     useEffect(() => {
         fetchMoments();
+        fetchSummaries();
     }, []);
 
     const fetchMoments = async () => {
@@ -76,8 +78,28 @@ export function useMoments() {
             });
             const data = await response.json();
             setSummary(data);
+            // Refresh the summaries list after generating a new one
+            await fetchSummaries();
         } catch (error) {
             console.error('Failed to generate summary:', error);
+        }
+    };
+
+    const fetchSummaries = async () => {
+        try {
+            const response = await fetch('/api/summaries');
+            const data = await response.json();
+            // Convert snake_case from database to camelCase for frontend
+            const formattedSummaries = data.map((s: any) => ({
+                id: s.id,
+                weekStartDate: s.week_start_date,
+                weekEndDate: s.week_end_date,
+                summaryText: s.summary_text,
+                createdAt: s.created_at,
+            }));
+            setSummaries(formattedSummaries);
+        } catch (error) {
+            console.error('Failed to fetch summaries:', error);
         }
     };
 
@@ -87,6 +109,7 @@ export function useMoments() {
         deleteMoment,
         updateMoment,
         summary,
+        summaries,
         generateSummary,
     };
 }

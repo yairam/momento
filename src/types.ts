@@ -7,5 +7,7 @@ export interface Moment {
 export interface WeeklySummary {
     id: string;
     weekStartDate: number;
+    weekEndDate?: number;
     summaryText: string;
+    createdAt?: number;
 }

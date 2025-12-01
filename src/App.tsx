@@ -7,7 +7,7 @@ import { useMoments } from './hooks/useMoments';
 
 function App() {
   const [activeTab, setActiveTab] = useState<'log' | 'summary'>('log');
-  const { moments, addMoment, deleteMoment, updateMoment, summary, generateSummary } = useMoments();
+  const { moments, addMoment, deleteMoment, updateMoment, summary, summaries, generateSummary } = useMoments();
 
   return (
     <Layout activeTab={activeTab} onTabChange={setActiveTab}>
@@ -17,7 +17,7 @@ function App() {
           <MomentList moments={moments} onDelete={deleteMoment} onUpdate={updateMoment} />
         </>
       ) : (
-        <WeeklySummary summary={summary} onGenerate={generateSummary} />
+        <WeeklySummary summary={summary} summaries={summaries} onGenerate={generateSummary} />
       )}
     </Layout>
   );

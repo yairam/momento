@@ -31,6 +31,16 @@ let db;
       timestamp INTEGER
     )
   `);
+
+    await db.exec(`
+    CREATE TABLE IF NOT EXISTS weekly_summaries (
+      id TEXT PRIMARY KEY,
+      week_start_date INTEGER,
+      week_end_date INTEGER,
+      summary_text TEXT,
+      created_at INTEGER
+    )
+  `);
 })();
 
 // Routes
@@ -58,6 +68,23 @@ app.put('/api/moments/:id', async (req, res) => {
     const { id } = req.params;
     const { text } = req.body;
     await db.run('UPDATE moments SET text = ? WHERE id = ?', text, id);
+    res.json({ success: true });
+});
+
+// Weekly Summaries Routes
+app.get('/api/summaries', async (req, res) => {
+    const summaries = await db.all('SELECT * FROM weekly_summaries ORDER BY week_start_date DESC');
+    res.json(summaries);
+});
+
+app.post('/api/summaries', async (req, res) => {
+    const { id, weekStartDate, weekEndDate, summaryText } = req.body;
+    const createdAt = Date.now();
+
+    await db.run(
+        'INSERT INTO weekly_summaries (id, week_start_date, week_end_date, summary_text, created_at) VALUES (?, ?, ?, ?, ?)',
+        id, weekStartDate, weekEndDate, summaryText, createdAt
+    );
     res.json({ success: true });
 });
 
@@ -96,6 +123,7 @@ Keep the tone personal, uplifting, and concise.`;
 
         // Call OpenAI API
         const completion = await openai.chat.completions.create({
+            // model: 'gpt-5-mini',
             model: 'gpt-4o-mini',
             messages: [
                 {
@@ -109,13 +137,26 @@ Keep the tone personal, uplifting, and concise.`;
             ],
             temperature: 0.7,
             max_tokens: 200,
+            // max_completion_tokens: 200,
         });
 
         const summaryText = completion.choices[0].message.content;
 
+        // Save the summary to the database
+        const summaryId = crypto.randomUUID();
+        const weekStartDate = oneWeekAgo;
+        const weekEndDate = Date.now();
+        const createdAt = Date.now();
+
+        await db.run(
+            'INSERT INTO weekly_summaries (id, week_start_date, week_end_date, summary_text, created_at) VALUES (?, ?, ?, ?, ?)',
+            summaryId, weekStartDate, weekEndDate, summaryText, createdAt
+        );
+
         res.json({
-            id: crypto.randomUUID(),
-            weekStartDate: Date.now(),
+            id: summaryId,
+            weekStartDate,
+            weekEndDate,
             summaryText,
         });
     } catch (error) {
